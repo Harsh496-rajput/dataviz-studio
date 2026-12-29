@@ -10,3 +10,12 @@ test('totals retain small values across cancellation', () => {
     assert.deepEqual(values, original);
   }
 });
+
+test('PDF amounts preserve Indian and international digit grouping', () => {
+  assert.deepEqual(pdfNumbers('₹1,23,456.78 and -9,876,543.21, then +2,500e-1'),
+    [123456.78, -9876543.21, 250]);
+});
+test('ordinary comma-separated lists remain separate PDF values', () => {
+  assert.deepEqual(pdfNumbers('1,2,3.5 and -12,34 then 10, 20'), [1, 2, 3.5, -12, 34, 10, 20]);
+  assert.deepEqual(pdfNumbers('.25 or 1e101'), [0.25]);
+});
