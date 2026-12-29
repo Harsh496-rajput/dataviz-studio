@@ -19,3 +19,20 @@ test('ordinary comma-separated lists remain separate PDF values', () => {
   assert.deepEqual(pdfNumbers('1,2,3.5 and -12,34 then 10, 20'), [1, 2, 3.5, -12, 34, 10, 20]);
   assert.deepEqual(pdfNumbers('.25 or 1e101'), [0.25]);
 });
+
+test('narrow ranges have distinct, contiguous bin labels', () => {
+  const bins = histogram([1000000, 1000001, 1000002, 1000003], 3);
+  assert.deepEqual(bins.map(b => b.label), [
+    '1000000 – 1000001', '1000001 – 1000002', '1000002 – 1000003'
+  ]);
+  assert.deepEqual(bins.map(b => b.count), [1, 1, 2]);
+});
+
+test('histograms preserve counts at degenerate boundaries', () => {
+  assert.deepEqual(histogram([]), []);
+  assert.deepEqual(histogram([8, 8]), [{label: '8', count: 2}]);
+  assert.equal(histogram([0, Number.MIN_VALUE])[0].count, 2);
+  for (const bins of [0, -1, 1.2, NaN]) {
+    assert.throws(() => histogram([2, 3], bins), RangeError);
+  }
+});

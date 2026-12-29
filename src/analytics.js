@@ -13,7 +13,31 @@ export function summarize(values){if(!values.length)return null;
   }
   total += correction;
   const sorted=[...values].sort((a,b)=>a-b);const m=Math.floor(sorted.length/2);return {count:values.length,min,max,total,mean:total/values.length,median:sorted.length%2?sorted[m]:(sorted[m-1]+sorted[m])/2}}
-export function histogram(values,bins=10){const s=summarize(values);if(!s)return [];if(s.min===s.max)return [{label:String(s.min),count:s.count}];const width=(s.max-s.min)/bins;if(!Number.isFinite(width)||width===0)return [{label:s.min+' – '+s.max,count:s.count}];const out=Array.from({length:bins},(_,i)=>({label:(s.min+i*width).toPrecision(4)+' – '+(s.min+(i+1)*width).toPrecision(4),count:0}));for(const n of values)out[Math.min(bins-1,Math.max(0,Math.floor((n-s.min)/width)))].count++;return out}
+export function histogram(values, bins = 10) {
+  if (!Number.isSafeInteger(bins) || bins < 1) throw new RangeError('Expected a positive bin count');
+  if (!values.length) return [];
+  // No median is needed here. Find the range without sorting another copy.
+  let min = Infinity, max = -Infinity;
+  for (const value of values) {
+    min = Math.min(min, value);
+    max = Math.max(max, value);
+  }
+  if (min === max) return [{label: String(min), count: values.length}];
+  const width = (max - min) / bins;
+  if (!Number.isFinite(width) || !width) return [{label: min + ' – ' + max, count: values.length}];
+
+  const edges = Array.from({length: bins + 1}, (_, i) => i === bins ? max : min + i * width);
+  const short = edges.map(n => n.toPrecision(4));
+  const labels = new Set(short).size === edges.length ? short : edges.map(String);
+  const out = Array.from({length: bins}, (_, i) => ({
+    label: labels[i] + ' – ' + labels[i + 1], count: 0
+  }));
+  for (const value of values) {
+    const index = Math.floor((value - min) / width);
+    out[Math.max(0, Math.min(bins - 1, index))].count++;
+  }
+  return out;
+}
 export function pdfNumbers(text) {
   const tokens = /[+-]?(?:\d+(?:,\d+)*(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/gi;
   const grouped = /^[+-]?(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})(?:\.\d*)?(?:e[+-]?\d+)?$/i;
